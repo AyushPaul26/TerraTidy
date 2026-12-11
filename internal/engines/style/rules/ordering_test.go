@@ -2732,6 +2732,37 @@ func TestVariableOrder_ParseError_FixIsNoOp(t *testing.T) {
 	assert.Nil(t, result)
 }
 
+func TestTerraformBlockFirstRuleDoesNotUndoTerragruntIncludeOrder(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "terragrunt.hcl")
+	content := []byte(`include "root" {
+  path = find_in_parent_folders("root.hcl")
+}
+
+terraform {
+  source = "../module"
+}
+`)
+	require.NoError(t, os.WriteFile(path, content, 0o644))
+	file, diags := hclsyntax.ParseConfig(content, path, hcl.InitialPos)
+	require.False(t, diags.HasErrors())
+	ctx := &sdk.Context{File: path}
+
+	include := &TerragruntIncludeFirstRule{}
+	includeFindings, err := include.Check(ctx, file)
+	require.NoError(t, err)
+	require.Empty(t, includeFindings, "include-first already accepts this layout")
+
+	terraform := &TerraformBlockFirstRule{}
+	findings, err := terraform.Check(ctx, file)
+	require.NoError(t, err)
+	assert.Empty(t, findings)
+	fix, err := terraform.Fix(ctx, file)
+	require.NoError(t, err)
+	assert.Nil(t, fix, "the Terraform rule must not undo Terragrunt ordering")
+}
+
 func TestTerraformBlockFirstRule(t *testing.T) {
 	rule := &TerraformBlockFirstRule{}
 

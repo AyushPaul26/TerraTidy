@@ -520,7 +520,8 @@ Covers both Terraform and Terragrunt top-level block ordering.
 
 ### terraform-block-first
 
-Ensures `terraform` block is the first block in the file.
+Ensures the `terraform` block is the first block in a Terraform file. It does not apply to
+`terragrunt.hcl`; `style.terragrunt-include-first` orders includes and dependencies there.
 
 | Property | Value |
 |----------|-------|
